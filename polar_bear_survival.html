@@ -2,18 +2,23 @@
 <html lang="zh-HK">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>北極熊求生大作戰 — Arctic Polar Bear Survival</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
+    position: fixed; inset: 0;
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
     background: #07192b;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     color: #f0f8ff;
     touch-action: none;
   }
-  #game-wrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  #game-wrap {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%; height: 100dvh;
+    overflow: hidden;
+  }
   canvas#game { display: block; width: 100%; height: 100%; }
 
   /* Frosted Arctic HUD */
@@ -262,7 +267,7 @@
   }
   .touch-move-zone.enabled { display: block; }
   .joy-hint {
-    position: absolute; left: 26px; bottom: 28px;
+    position: absolute; left: 24px; bottom: calc(30px + env(safe-area-inset-bottom, 0px));
     width: 112px; height: 112px; border-radius: 50%;
     border: 2px dashed rgba(165, 224, 255, 0.34);
     background: rgba(10, 32, 54, 0.25);
@@ -277,7 +282,7 @@
     background: rgba(10, 32, 54, 0.52);
     border: 2px solid rgba(147, 213, 255, 0.58);
     box-shadow: 0 0 22px rgba(56, 189, 248, 0.25);
-    position: fixed; left: 24px; bottom: 24px;
+    position: fixed; left: 24px; bottom: calc(28px + env(safe-area-inset-bottom, 0px));
     pointer-events: none; opacity: 0; transition: opacity 0.12s;
     z-index: 12;
   }
@@ -297,7 +302,7 @@
   }
 
   .touch-actions {
-    position: absolute; right: 16px; bottom: 20px;
+    position: absolute; right: 16px; bottom: calc(28px + env(safe-area-inset-bottom, 0px));
     width: 176px; height: 158px;
     display: none; z-index: 13; pointer-events: none;
   }
@@ -370,8 +375,8 @@
     .loot-chip { padding: 1px 5px; }
     #mission-panel { top: 150px; left: 8px; width: 222px; padding: 5px 8px; }
     .m-row { font-size: 10.5px; padding: 2px 5px; }
-    #alert-banner { top: auto; bottom: 248px; font-size: 12px; padding: 6px 13px; max-width: 90vw; white-space: normal; text-align: center; }
-    #clear-ready-btn { top: auto; bottom: 192px; font-size: 12.5px; padding: 9px 16px; max-width: 92vw; white-space: normal; text-align: center; }
+    #alert-banner { top: auto; bottom: calc(256px + env(safe-area-inset-bottom, 0px)); font-size: 12px; padding: 6px 13px; max-width: 90vw; white-space: normal; text-align: center; }
+    #clear-ready-btn { top: auto; bottom: calc(200px + env(safe-area-inset-bottom, 0px)); font-size: 12.5px; padding: 9px 16px; max-width: 92vw; white-space: normal; text-align: center; }
   }
 </style>
 </head>
@@ -1356,6 +1361,7 @@
   // =========================================================================
   // 4. GAME STATE & ENTITIES
   // =========================================================================
+  const gameWrap = document.getElementById('game-wrap');
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   let viewW = window.innerWidth;
@@ -1363,13 +1369,22 @@
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   function resizeCanvas() {
-    viewW = window.innerWidth;
-    viewH = window.innerHeight;
+    const vv = window.visualViewport;
+    viewW = Math.round(vv ? vv.width : window.innerWidth);
+    viewH = Math.round(vv ? vv.height : window.innerHeight);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (gameWrap) {
+      gameWrap.style.width = viewW + 'px';
+      gameWrap.style.height = viewH + 'px';
+    }
     canvas.width = Math.floor(viewW * dpr);
     canvas.height = Math.floor(viewH * dpr);
   }
   window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resizeCanvas);
+  }
   resizeCanvas();
 
   const terrain = new TerrainMap();
