@@ -2972,8 +2972,8 @@
     state.stats.toys++;
     audio.sfxToy(kind);
     const info = {
-      bucket: { label: '執到水桶！戴上頭玩吓！', pts: 90, col: '#38bdf8' },
-      cone: { label: '執到雪糕筒！北極潮熊！', pts: 110, col: '#fb923c' },
+      bucket: { label: '執到大水桶！成個笠住個頭！', pts: 90, col: '#38bdf8' },
+      cone: { label: '執到大雪糕筒！笠住成個頭好滑稽！', pts: 110, col: '#fb923c' },
       basketball: { label: '執到籃球！拍兩下先！', pts: 130, col: '#f97316' }
     }[kind];
     spawnParticles(x, y, 18, { color: [info.col, '#ffffff', '#fde68a'], speed: 140, size: 6, life: 0.65 });
@@ -4270,8 +4270,9 @@
       ctx.save();
       ctx.translate(t.x, t.y + Math.sin(t.bob) * 3);
       // Sparkle halo
+      const haloR = (t.kind === 'basketball' ? 23 : 31) + Math.sin(t.bob * 2) * 3;
       ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
-      ctx.beginPath(); ctx.arc(0, 0, 23 + Math.sin(t.bob * 2) * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, haloR, 0, Math.PI * 2); ctx.fill();
       drawToyGraphic(ctx, t.kind, 1.0);
       ctx.restore();
     }
@@ -4281,7 +4282,7 @@
     c.save();
     c.scale(scale, scale);
     if (spriteReady(kind)) {
-      const dims = { bucket: [40, 42], cone: [38, 44], basketball: [38, 38] }[kind] || [40, 40];
+      const dims = { bucket: [56, 58], cone: [58, 66], basketball: [38, 38] }[kind] || [44, 44];
       c.drawImage(SPRITES[kind], -dims[0] / 2, -dims[1] / 2, dims[0], dims[1]);
     }
     c.restore();
@@ -4640,7 +4641,7 @@
 
     ctx.filter = 'none';
 
-    // Playful Toy Hat (Bucket or Traffic Cone) or Bouncing Basketball!
+    // Hilarious Oversized Toy Helmet (Upside-Down Bucket or Giant Traffic Cone covering ENTIRE head!) or Bouncing Basketball!
     if (!isRival && b.hatToy) {
       if (b.hatToy === 'basketball') {
         if (!swimming) {
@@ -4651,18 +4652,31 @@
           ctx.restore();
         }
       } else {
-        const hatPos = {
-          swim:   [36, -34],
-          swipe:  [24, -74],
-          dig:    [38, -46],
-          sprint: [38, -36],
-          walk:   [38, -46],
-          idle:   [33, -55]
-        }[pose] || [33, -55];
+        const isBucket = b.hatToy === 'bucket';
+        // Pose-calibrated head centers so the giant bucket / cone completely covers ears, eyes & snout!
+        const headCenter = {
+          swim:   [44, -21],
+          swipe:  [31, -60],
+          dig:    [38, -31],
+          sprint: [44, -20],
+          walk:   [40, -27],
+          idle:   [36, -34]
+        }[pose] || [36, -34];
+        const wobble = Math.sin(state.time * (speedMag > 0.15 ? 11 : 3.2)) * (speedMag > 0.15 ? 0.065 : 0.025);
         ctx.save();
-        ctx.translate(hatPos[0], hatPos[1]);
-        ctx.rotate(-0.08);
-        drawToyGraphic(ctx, b.hatToy, 0.68);
+        if (isBucket) {
+          // Flip blue plastic bucket UPSIDE-DOWN so wide rim swallows the polar bear's entire head!
+          ctx.translate(headCenter[0], headCenter[1]);
+          ctx.rotate(0.20 + wobble);
+          ctx.scale(1.06, -1.06);
+          drawToyGraphic(ctx, 'bucket', 1.0);
+        } else {
+          // Giant chunky traffic cone jammed straight down over the polar bear's whole head & snout!
+          ctx.translate(headCenter[0] + 4, headCenter[1] - 6);
+          ctx.rotate(0.22 + wobble);
+          ctx.scale(1.32, 1.20);
+          drawToyGraphic(ctx, 'cone', 1.0);
+        }
         ctx.restore();
       }
     }
