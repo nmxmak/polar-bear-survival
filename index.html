@@ -97,16 +97,19 @@
   }
 
   .right-panel { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
   .hud-btn {
+    display: inline-flex; align-items: center; justify-content: center;
     background: rgba(15, 42, 70, 0.82); color: #e0f2fe;
     border: 1px solid rgba(147, 213, 255, 0.34);
-    border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700;
+    border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; line-height: 1.2;
     cursor: pointer; transition: transform 0.12s, background 0.15s;
   }
+  .hud-btn svg { width: 14px; height: 14px; display: block; }
   .hud-btn:hover { background: rgba(30, 78, 122, 0.92); transform: translateY(-1px); }
   .hud-btn:active { transform: scale(0.96); }
   .hud-btn.active { background: rgba(14, 165, 233, 0.38); border-color: #7dd3fc; }
+  #btn-fullscreen.hidden { display: none; }
 
   .loot-strip {
     display: flex; gap: 8px; align-items: center; font-size: 12px; font-weight: 700;
@@ -407,12 +410,23 @@
     .score-line { font-size: 11px; gap: 6px; }
     .right-panel { gap: 4px; }
     .hud-btn { padding: 5px 7px; font-size: 11px; border-radius: 8px; }
+    .hud-btn svg { width: 13px; height: 13px; }
     .loot-strip { gap: 4px; font-size: 11px; }
     .loot-chip { padding: 1px 5px; }
     #mission-panel { top: 150px; left: 8px; width: 222px; padding: 5px 8px; }
     .m-row { font-size: 10.5px; padding: 2px 5px; }
     #alert-banner { top: auto; bottom: calc(256px + env(safe-area-inset-bottom, 0px)); font-size: 12px; padding: 6px 13px; max-width: 90vw; white-space: normal; text-align: center; }
     #clear-ready-btn { top: auto; bottom: calc(200px + env(safe-area-inset-bottom, 0px)); font-size: 12.5px; padding: 9px 16px; max-width: 92vw; white-space: normal; text-align: center; }
+  }
+  @media (max-width: 460px) {
+    .right-panel { padding: 5px 6px; }
+    .btn-row { gap: 3.5px; }
+    .hud-btn { padding: 4px 5.5px; font-size: 10.5px; }
+    .hud-btn svg { width: 12px; height: 12px; }
+  }
+  @media (max-width: 380px) {
+    .btn-row { gap: 2.5px; }
+    .hud-btn { padding: 4px 4.5px; font-size: 10px; }
   }
 </style>
 </head>
@@ -457,7 +471,8 @@
         <button id="btn-sfx" class="hud-btn active" title="開關音效">🔊</button>
         <button id="btn-guide" class="hud-btn">📖 圖鑑</button>
         <button id="btn-levels" class="hud-btn">🗺️ 關卡</button>
-        <button id="btn-pause" class="hud-btn">⏸️</button>
+        <button id="btn-pause" class="hud-btn" title="暫停">⏸️</button>
+        <button id="btn-fullscreen" class="hud-btn" title="一鍵全屏" aria-label="切換全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
       </div>
       <div class="loot-strip">
         <span class="loot-chip" title="已捉海豹">🦭 <span id="cnt-seals">0</span></span>
@@ -5064,7 +5079,7 @@
   function drawMinimap(camX = 0, camY = 0, visW = viewW, visH = viewH) {
     const isPhone = viewW < 820;
     const touchHud = isPhone || isTouchDevice;
-    const mw = isPhone ? 108 : (isTouchDevice ? 148 : 178);
+    const mw = viewW < 380 ? 92 : (isPhone ? 108 : (isTouchDevice ? 148 : 178));
     const mh = Math.round(mw * (WORLD_H / WORLD_W));
     const mx = viewW - mw - 12;
     const my = touchHud ? (isPhone ? 92 : 98) : (viewH - mh - 14);
@@ -5407,6 +5422,72 @@
     e.currentTarget.classList.toggle('active', audio.sfxEnabled);
     e.currentTarget.textContent = audio.sfxEnabled ? '🔊' : '🔈';
   };
+
+  // One-Tap Fullscreen Button (Desktop / Android Chrome / iPadOS Safari + iPhone PWA guidance fallback)
+  const fsBtn = document.getElementById('btn-fullscreen');
+  if (fsBtn) {
+    const SVG_ENTER_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+    const SVG_EXIT_FS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
+
+    const isStandalonePWA = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                            (window.navigator && window.navigator.standalone === true);
+    if (isStandalonePWA) {
+      fsBtn.classList.add('hidden');
+    }
+
+    const getFsElement = () => (
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.msFullscreenElement ||
+      null
+    );
+
+    const syncFsUI = () => {
+      const active = !!getFsElement();
+      fsBtn.classList.toggle('active', active);
+      fsBtn.innerHTML = active ? SVG_EXIT_FS : SVG_ENTER_FS;
+      fsBtn.title = active ? '退出全屏' : '一鍵全屏';
+      fsBtn.setAttribute('aria-label', active ? '退出全屏' : '一鍵全屏');
+      setTimeout(() => { resizeCanvas(); lockViewportOrigin(); }, 80);
+      setTimeout(() => { resizeCanvas(); lockViewportOrigin(); }, 280);
+    };
+
+    const showIosFallbackHint = () => {
+      showAlert('📱 iOS Safari 唔支援網頁全屏，請撳底部「分享 ⬆️ → 加入主畫面」即享真全屏！', 'info', 4.2);
+    };
+
+    fsBtn.onclick = async () => {
+      audio.init();
+      const root = document.documentElement;
+      const fsEl = getFsElement();
+      try {
+        if (fsEl) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          else if (document.msExitFullscreen) document.msExitFullscreen();
+        } else if (root.requestFullscreen) {
+          try {
+            await root.requestFullscreen({ navigationUI: 'hide' });
+          } catch {
+            await root.requestFullscreen();
+          }
+        } else if (root.webkitRequestFullscreen) {
+          root.webkitRequestFullscreen();
+        } else if (root.msRequestFullscreen) {
+          root.msRequestFullscreen();
+        } else {
+          showIosFallbackHint();
+        }
+      } catch {
+        showIosFallbackHint();
+      }
+      syncFsUI();
+    };
+
+    ['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach((evt) => {
+      document.addEventListener(evt, syncFsUI);
+    });
+  }
 
   // =========================================================================
   // 10. MAIN ANIMATION LOOP
